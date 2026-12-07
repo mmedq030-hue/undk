@@ -1,0 +1,544 @@
+﻿
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мэдээлэл технологи - Тест</title>
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+body {
+  margin: 0;
+  background: linear-gradient(135deg,#101c3c,#174d78);
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.container {
+  background: white;
+  color: #172554;
+  width: 100%;
+  max-width: 650px;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 10px 35px #0005;
+}
+h1 {
+  text-align: center;
+  color: #174d78;
+}
+.subtitle {
+  text-align: center;
+  color: #64748b;
+}
+.progress {
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 10px;
+  margin: 20px 0;
+}
+#bar {
+  height: 100%;
+  width: 0%;
+  background: #0ea5e9;
+  border-radius: 10px;
+}
+.question {
+  font-size: 21px;
+  font-weight: bold;
+  margin: 25px 0;
+}
+.option {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin: 10px 0;
+  border: 2px solid #dbeafe;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #172554;
+  cursor: pointer;
+  text-align: left;
+  font-size: 16px;
+}
+.option:hover {
+  background: #dbeafe;
+}
+.option.correct {
+  background: #bbf7d0;
+  border-color: #16a34a;
+}
+.option.wrong {
+  background: #fecaca;
+  border-color: #dc2626;
+}
+button.next {
+  width: 100%;
+  padding: 14px;
+  background: #0284c7;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 17px;
+  cursor: pointer;
+  margin-top: 15px;
+}
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+#result {
+  display: none;
+  text-align: center;
+}
+.score {
+  font-size: 45px;
+  color: #0284c7;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>💻 Мэдээлэл технологи</h1>
+  <p class="subtitle">Компьютерийн үндсэн бүтэц ба эд анги</p>
+
+  <div id="quiz">
+    <p id="number">Асуулт 1 / 10</p>
+    <div class="progress">
+      <div id="bar"></div>
+    </div>
+    <div class="question" id="question"></div>
+    <div id="options"></div>
+    <button class="next" id="next" disabled
+      onclick="nextQuestion()">Дараагийн асуулт →</button>
+  </div>
+
+  <div id="result">
+    <h2>🎉 Тест дууслаа!</h2>
+    <p>Таны авсан оноо:</p>
+    <div class="score" id="score"></div>
+    <p id="message"></p>
+    <button class="next" onclick="restart()">Дахин эхлэх</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+{
+ q:"1. Компьютерийн тархи гэж юуг нэрлэдэг вэ?",
+ a:["RAM","CPU","Monitor","Mouse"],
+ c:1
+},
+{
+ q:"2. Мэдээллийг түр хадгалдаг төхөөрөмж аль вэ?",
+ a:["HDD","SSD","RAM","DVD"],
+ c:2
+},
+{
+ q:"3. Компьютерийн дэлгэцийг юу гэж нэрлэдэг вэ?",
+ a:["Keyboard","Monitor","CPU","Printer"],
+ c:1
+},
+{
+ q:"4. Текст бичихэд ашигладаг төхөөрөмж аль вэ?",
+ a:["Mouse","Speaker","Keyboard","Scanner"],
+ c:2
+},
+{
+ q:"5. Компьютерийн мэдээллийг удаан хугацаанд хадгалах төхөөрөмж аль вэ?",
+ a:["RAM","HDD","CPU","Monitor"],
+ c:1
+},
+{
+ q:"6. Интернэтэд холбогдоход ашигладаг төхөөрөмж аль вэ?",
+ a:["Router","Printer","Keyboard","Speaker"],
+ c:0
+},
+{
+ q:"7. Компьютерийн үндсэн программ хангамж аль вэ?",
+ a:["Windows","Paint","Calculator","Chrome"],
+ c:0
+},
+{
+ q:"8. Зураг хэвлэхэд ямар төхөөрөмж ашиглах вэ?",
+ a:["Mouse","Printer","Monitor","RAM"],
+ c:1
+},
+{
+ q:"9. Компьютерийн хулгана ямар төрлийн төхөөрөмж вэ?",
+ a:["Оролтын төхөөрөмж","Гаралтын төхөөрөмж","Хадгалах төхөөрөмж","Боловсруулах төхөөрөмж"],
+ c:0
+},
+{
+ q:"10. CPU ямар үүрэгтэй вэ?",
+ a:["Дуу гаргах","Мэдээлэл боловсруулах","Зураг хэвлэх","Мэдээлэл хадгалах"],
+ c:1
+}
+];
+
+let current = 0;
+let points = 0;
+let answered = false;
+
+function showQuestion() {
+  answered = false;
+  document.getElementById("number").innerText =
+    `Асуулт ${current+1} / 10`;
+  document.getElementById("bar").style.width =
+    (current/10*100)+"%";
+  document.getElementById("question").innerText =
+    questions[current].q;
+
+  const options = document.getElementById("options");
+  options.innerHTML = "";
+
+  questions[current].a.forEach((answer,index)=>{
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.innerText = answer;
+    btn.onclick = ()=>selectAnswer(index,btn);
+    options.appendChild(btn);
+  });
+
+  document.getElementById("next").disabled = true;
+  document.getElementById("next").innerText =
+    current === 9 ? "Үр дүн харах" : "Дараагийн асуулт →";
+}
+
+function selectAnswer(index,btn) {
+  if(answered) return;
+  answered = true;
+
+  const correct = questions[current].c;
+  const buttons = document.querySelectorAll(".option");
+
+  buttons.forEach((b,i)=>{
+    b.disabled = true;
+    if(i === correct) b.classList.add("correct");
+  });
+
+  if(index === correct) {
+    points++;
+  } else {
+    btn.classList.add("wrong");
+  }
+
+  document.getElementById("next").disabled = false;
+}
+
+function nextQuestion() {
+  current++;
+  if(current < questions.length) {
+    showQuestion();
+  } else {
+    finish();
+  }
+}
+
+function finish() {
+  document.getElementById("quiz").style.display = "none";
+  document.getElementById("result").style.display = "block";
+  document.getElementById("score").innerText =
+    points + " / 10";
+
+  document.getElementById("bar").style.width = "100%";
+
+  let message = points >= 8 ? "Маш сайн! 👏" :
+    points >= 5 ? "Сайн байна! Дахин хичээгээрэй! 😊" :
+    "Дахин давтаж сураарай! 💪";
+
+  document.getElementById("message").innerText = message;
+}
+
+function restart() {
+  current = 0;
+  points = 0;
+  document.getElementById("quiz").style.display = "block";
+  document.getElementById("result").style.display = "none";
+  showQuestion();
+}
+
+showQuestion();
+</script>
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мэдээлэл технологи - Тест</title>
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+body {
+  margin: 0;
+  background: linear-gradient(135deg,#101c3c,#174d78);
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.container {
+  background: white;
+  color: #172554;
+  width: 100%;
+  max-width: 650px;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 10px 35px #0005;
+}
+h1 {
+  text-align: center;
+  color: #174d78;
+}
+.subtitle {
+  text-align: center;
+  color: #64748b;
+}
+.progress {
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 10px;
+  margin: 20px 0;
+}
+#bar {
+  height: 100%;
+  width: 0%;
+  background: #0ea5e9;
+  border-radius: 10px;
+}
+.question {
+  font-size: 21px;
+  font-weight: bold;
+  margin: 25px 0;
+}
+.option {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin: 10px 0;
+  border: 2px solid #dbeafe;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #172554;
+  cursor: pointer;
+  text-align: left;
+  font-size: 16px;
+}
+.option:hover {
+  background: #dbeafe;
+}
+.option.correct {
+  background: #bbf7d0;
+  border-color: #16a34a;
+}
+.option.wrong {
+  background: #fecaca;
+  border-color: #dc2626;
+}
+button.next {
+  width: 100%;
+  padding: 14px;
+  background: #0284c7;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 17px;
+  cursor: pointer;
+  margin-top: 15px;
+}
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+#result {
+  display: none;
+  text-align: center;
+}
+.score {
+  font-size: 45px;
+  color: #0284c7;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>💻 Мэдээлэл технологи</h1>
+  <p class="subtitle">Компьютерийн үндсэн бүтэц ба эд анги</p>
+
+  <div id="quiz">
+    <p id="number">Асуулт 1 / 10</p>
+    <div class="progress">
+      <div id="bar"></div>
+    </div>
+    <div class="question" id="question"></div>
+    <div id="options"></div>
+    <button class="next" id="next" disabled
+      onclick="nextQuestion()">Дараагийн асуулт →</button>
+  </div>
+
+  <div id="result">
+    <h2>🎉 Тест дууслаа!</h2>
+    <p>Таны авсан оноо:</p>
+    <div class="score" id="score"></div>
+    <p id="message"></p>
+    <button class="next" onclick="restart()">Дахин эхлэх</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+{
+ q:"1. Компьютерийн тархи гэж юуг нэрлэдэг вэ?",
+ a:["RAM","CPU","Monitor","Mouse"],
+ c:1
+},
+{
+ q:"2. Мэдээллийг түр хадгалдаг төхөөрөмж аль вэ?",
+ a:["HDD","SSD","RAM","DVD"],
+ c:2
+},
+{
+ q:"3. Компьютерийн дэлгэцийг юу гэж нэрлэдэг вэ?",
+ a:["Keyboard","Monitor","CPU","Printer"],
+ c:1
+},
+{
+ q:"4. Текст бичихэд ашигладаг төхөөрөмж аль вэ?",
+ a:["Mouse","Speaker","Keyboard","Scanner"],
+ c:2
+},
+{
+ q:"5. Компьютерийн мэдээллийг удаан хугацаанд хадгалах төхөөрөмж аль вэ?",
+ a:["RAM","HDD","CPU","Monitor"],
+ c:1
+},
+{
+ q:"6. Интернэтэд холбогдоход ашигладаг төхөөрөмж аль вэ?",
+ a:["Router","Printer","Keyboard","Speaker"],
+ c:0
+},
+{
+ q:"7. Компьютерийн үндсэн программ хангамж аль вэ?",
+ a:["Windows","Paint","Calculator","Chrome"],
+ c:0
+},
+{
+ q:"8. Зураг хэвлэхэд ямар төхөөрөмж ашиглах вэ?",
+ a:["Mouse","Printer","Monitor","RAM"],
+ c:1
+},
+{
+ q:"9. Компьютерийн хулгана ямар төрлийн төхөөрөмж вэ?",
+ a:["Оролтын төхөөрөмж","Гаралтын төхөөрөмж","Хадгалах төхөөрөмж","Боловсруулах төхөөрөмж"],
+ c:0
+},
+{
+ q:"10. CPU ямар үүрэгтэй вэ?",
+ a:["Дуу гаргах","Мэдээлэл боловсруулах","Зураг хэвлэх","Мэдээлэл хадгалах"],
+ c:1
+}
+];
+
+let current = 0;
+let points = 0;
+let answered = false;
+
+function showQuestion() {
+  answered = false;
+  document.getElementById("number").innerText =
+    `Асуулт ${current+1} / 10`;
+  document.getElementById("bar").style.width =
+    (current/10*100)+"%";
+  document.getElementById("question").innerText =
+    questions[current].q;
+
+  const options = document.getElementById("options");
+  options.innerHTML = "";
+
+  questions[current].a.forEach((answer,index)=>{
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.innerText = answer;
+    btn.onclick = ()=>selectAnswer(index,btn);
+    options.appendChild(btn);
+  });
+
+  document.getElementById("next").disabled = true;
+  document.getElementById("next").innerText =
+    current === 9 ? "Үр дүн харах" : "Дараагийн асуулт →";
+}
+
+function selectAnswer(index,btn) {
+  if(answered) return;
+  answered = true;
+
+  const correct = questions[current].c;
+  const buttons = document.querySelectorAll(".option");
+
+  buttons.forEach((b,i)=>{
+    b.disabled = true;
+    if(i === correct) b.classList.add("correct");
+  });
+
+  if(index === correct) {
+    points++;
+  } else {
+    btn.classList.add("wrong");
+  }
+
+  document.getElementById("next").disabled = false;
+}
+
+function nextQuestion() {
+  current++;
+  if(current < questions.length) {
+    showQuestion();
+  } else {
+    finish();
+  }
+}
+
+function finish() {
+  document.getElementById("quiz").style.display = "none";
+  document.getElementById("result").style.display = "block";
+  document.getElementById("score").innerText =
+    points + " / 10";
+
+  document.getElementById("bar").style.width = "100%";
+
+  let message = points >= 8 ? "Маш сайн! 👏" :
+    points >= 5 ? "Сайн байна! Дахин хичээгээрэй! 😊" :
+    "Дахин давтаж сураарай! 💪";
+
+  document.getElementById("message").innerText = message;
+}
+
+function restart() {
+  current = 0;
+  points = 0;
+  document.getElementById("quiz").style.display = "block";
+  document.getElementById("result").style.display = "none";
+  showQuestion();
+}
+
+showQuestion();
+</script>
+</body>
+</html>
